@@ -24,9 +24,20 @@ def project(path):
     return Path(path).name or "Без проекта"
 
 
+import hashlib
+import re
+
+
+def command_ids(record):
+    # Assign anonymous session-local ordinals. Never export command fingerprints.
+    ids = {}
+    return [[ts, model, ids.setdefault(key, len(ids)), log]
+            for ts, model, key, log in record.get("commands", [])]
+
+
 def scan(f, r):
     size = f.stat().st_size
-    if "points" not in r:
+    if "commands" not in r:
         r = {}
     if size == r.get("pos"):
         return r
@@ -47,12 +58,28 @@ def scan(f, r):
                 pending=0,
                 compact=0,
             )
+            r["commands"] = []
         src.seek(r["pos"])
         for line in src:
             if not line.endswith(b"\n"):
                 break
             r["pos"] += len(line)
             head = line[:200]
+            if b'"item_completed"' in head and b'"CommandExecution"' in line[:650]:
+                try:
+                    event = json.loads(line)
+                    item = event["payload"]["item"]
+                    cmd = item.get("command")
+                    if (event["type"] == "event_msg" and item["type"] == "CommandExecution"
+                            and cmd and (not r["child"] or event["timestamp"] >= r["start"])):
+                        ts = int(dt.datetime.fromisoformat(event["timestamp"]).timestamp())
+                        raw = json.dumps(cmd, ensure_ascii=False).encode()
+                        key = hashlib.blake2s(raw, digest_size=12).hexdigest()
+                        log = bool(re.search(rb'\b(tail|head|grep|rg|cat|sed|awk)\b[^;|&\n]{0,250}\.log\b', raw))
+                        r["commands"].append([ts, r["model"], key, log])
+                except (KeyError, ValueError, TypeError, AttributeError):
+                    pass
+                continue
             if b'_call_output"' in head:
                 r["pending"] += len(line)
                 continue

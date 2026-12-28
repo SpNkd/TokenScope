@@ -21,6 +21,13 @@ def build(now):
             key = f"demo-{day:02d}-{j}"
             r = dict(id=key, project=project, calls=[], child=False, limits={})
             data[src][key] = r
+            if j == 1 and day % 4 == 0:
+                r["commands"] = [[now-day*86400-60*k, model, "example", True]
+                                 for k in range(8)]
+                data[src][key+"-review"] = dict(
+                    id=key+"-review", project=project, child=True, limits={},
+                    calls=[[now-day*86400-60, "codex-auto-review", 60000, 80000, 500, 0, 0]]
+                )
             for i in range(rng.randint(10, 65)):
                 t = now - 86400 * day - 120 * (65 - i)
                 x, y, z = (

@@ -69,7 +69,7 @@ def render(base, data, tools, now, warn, panel, mode):
             i = len(names)
             title = ("Помощник " if r.get("child") else "Чат ") + r["id"][-8:]
             names.append(
-                [r["project"], src, title, r.get("child", False), r["id"][-8:]]
+                [r["project"], src, title, r.get("child", False), r["id"][-8:], metrics.command_ids(r)]
             )
             for t, m, x, y, z, tool, comp in r["calls"]:
                 if m not in models:

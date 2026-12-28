@@ -515,7 +515,24 @@
       padding: 12px;
       border-radius: 10px;
     }
-  </style>
+  #signals .scroll{max-height:300px;overflow:auto}#signals th{cursor:default}#signals td,#signals th{text-align:left}#signals h3{margin-top:22px}#signals td:nth-child(5){color:#12675e;font-weight:600}#signals [hidden]{display:none}#signals .signalHelp {
+  display:inline-flex; align-items:center; gap:7px; color:#086c63;
+  font:inherit; font-weight:550; border:0; background:none; padding:0; height:auto;
+}
+.signalHelp::after {
+  content:"i"; display:grid; place-items:center; border-radius:50%;
+  font:bold 13px Georgia,serif; background:#dbefea; width:17px; height:17px;
+}
+#signals .signalHelp:hover::after {color:white;background:#08776c}
+#signalTip {
+  position:fixed; z-index:9999; box-sizing:border-box; width:min(340px,100vw - 24px);
+  max-height:calc(100vh - 24px); overflow:auto; background:#133341;
+  color:#edf7f7; border-radius:14px; padding:15px 18px;
+  font:14px/1.5 system-ui,sans-serif; text-align:left; white-space:normal;
+  box-shadow:0 10px 32px #0f2c4040;
+}
+#signalTip strong {display:block; color:#91ebd7; margin-bottom:5px}
+</style>
   <header>
     <strong>TokenScope · Codex / OpenCode</strong
     ><small>__MODE__ · обновлено __NOW__</small>
@@ -617,7 +634,18 @@
       <small>Нажми на проект или столбец дня для детализации.</small>
     </section>
   </div>
-  <article id="pluginPanel">
+  <article id="signals">
+<div class="line"><h2>Детектор аномалий</h2><button id="signalMore">Показать все</button></div>
+<p id="signalSummary"></p>
+<div class="scroll"><table id="signalRows"></table></div>
+<details><summary>Когда появляется сигнал</summary>
+<p>Для каждого чата за местные сутки отмечаем пик от 8 вызовов за 60 секунд, рост входа от 40 000 токенов относительно первого вызова и частые команды Codex за 10 минут. Порог для одинаковой команды составляет 4 выполнения, для чтения .log разными или одинаковыми командами — 6. Время команд берём по завершению. Распознаём типовые утилиты чтения логов приблизительно. Текст команд в отчёт не попадает.</p>
+<p>Автопроверки учитываем отдельно по проекту за день при доле от 25% и минимум 10 000 токенов входа без кэша. Доля зависит от фильтров, включая модель. Каждый сигнал — повод проверить историю, а не доказательство ошибки. Совпадающие интервалы не суммируются.</p></details>
+<h3>Автопроверки безопасности · Codex</h3><p id="reviewSummary"></p>
+<div class="scroll"><table id="reviewRows"></table></div>
+<small>Вызовы модели codex-auto-review уже входят в суммарные токены. Одна операция может требовать нескольких вызовов. Точное списание лимита неизвестно.</small>
+</article>
+<article id="pluginPanel">
     <div class="line">
       <h2>Плагины и навыки</h2>
       <button id="plugCSV">CSV по инструментам ↓</button>
@@ -1192,7 +1220,139 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 3000);
     };
 
-    function render() {
+    const signalTip = document.createElement('div');
+signalTip.id = 'signalTip';
+signalTip.setAttribute('role','tooltip');
+signalTip.hidden = true;
+document.body.append(signalTip);
+let tipOwner;
+function closeTip(){
+  tipOwner?.removeAttribute('aria-describedby');
+  tipOwner = null;
+  signalTip.hidden = true;
+}
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeTip() });
+document.addEventListener('pointerdown', e => {
+  if(!tipOwner?.contains(e.target) && !signalTip.contains(e.target)) closeTip();
+});
+window.addEventListener('resize',closeTip);
+document.addEventListener('scroll',e=>{ if(e.target!==signalTip) closeTip() },true);
+
+function signalHelp(cell,label,detail){
+  const button = document.createElement('button');
+  button.className = 'signalHelp';
+  button.textContent = cell.textContent;
+  cell.removeAttribute('title');
+  cell.replaceChildren(button);
+  function open(){
+    closeTip();
+    tipOwner = button;
+    signalTip.replaceChildren();
+    tag(signalTip,'strong',label);
+    tag(signalTip,'div',detail);
+    button.setAttribute('aria-describedby',signalTip.id);
+    signalTip.hidden = false;
+    const rect = button.getBoundingClientRect();
+    const w = signalTip.offsetWidth, h = signalTip.offsetHeight;
+    const left = Math.min(innerWidth-w-12, Math.max(12,rect.left+rect.width/2-w/2));
+    const top = rect.top >= h+20 ? rect.top-h-8 : Math.min(innerHeight-h-12,rect.bottom+8);
+    signalTip.style.left = left+'px';
+    signalTip.style.top = Math.max(12,top)+'px';
+  }
+  button.onmouseenter = open;
+  button.onfocus = open;
+  button.onclick = open;
+  button.onmouseleave = () => { if(tipOwner===button && document.activeElement!==button) closeTip() };
+  button.onblur = () => { if(tipOwner===button) closeTip() };
+}
+let signalExpanded = false;
+function peakWindow(times, seconds) {
+  let left = 0, best = 0, end = 0;
+  times.forEach((t, i) => {
+    while (t - times[left] >= seconds) left++;
+    if (i - left + 1 > best) { best = i - left + 1; end = t; }
+  });
+  return [best, end];
+}
+function showSignals(rows, model) {
+  const groups = new Map(), reviews = new Map(), hits = [];
+  const clock = t => new Date(t*1000).toTimeString().slice(0,8);
+  const day = t => iso(new Date(t*1000));
+  const pct = (x,y) => y ? (100*x/y).toLocaleString('ru-RU',{maximumFractionDigits:1})+'%' : '—';
+  function bucket(map,key,init) {
+    if (!map.has(key)) map.set(key,init);
+    return map.get(key);
+  }
+  let fresh=0, review=0, count=0;
+  for (const r of rows) {
+    if (r.s==='Codex') {
+      fresh+=r.v[0];
+      const v=bucket(reviews,r.d+'|'+r.n,{d:r.d,n:r.n,x:0,y:0,z:0,total:0,k:0});
+      v.total+=r.v[0];
+      if(r.m==='codex-auto-review'){
+        review+=r.v[0]; count++; v.k++; v.x+=r.v[0]; v.y+=r.v[1]; v.z+=r.v[2];
+        continue;
+      }
+    }
+    bucket(groups,r.i+'|'+r.d,[]).push(r);
+  }
+  const commands = new Map();
+  names.forEach((name,i)=>{
+    for (const [t,m,id,log] of name[5]||[]) {
+      if (model && model!==m) continue;
+      const key=i+'|'+day(t);
+      if (!groups.has(key)) continue;
+      const set=bucket(commands,key,new Map());
+      bucket(set,id,[]).push(t);
+      if (log) bucket(set,'log',[]).push(t);
+    }
+  });
+  for (const [key,list] of groups) {
+    const first=list[0], chat=first.s+' · '+names[first.i][4];
+    const hit=(t,label,value,tip)=>hits.push([first.d,clock(t),first.n,chat,label,value,tip]);
+    const [max,time]=peakWindow(list.map(r=>r.t),60);
+    if(max>=8) hit(time,'Частые вызовы',max+' за 60 с','Ожидание процессов');
+    const input=r=>r.v[0]+r.v[1];
+    const top=list.reduce((a,b)=>input(a)>=input(b)?a:b);
+    if(input(top)-input(first)>=40000) hit(top.t,'Рост входа',fmt(input(first))+' → '+fmt(input(top)),'Объём вывода');
+    let best=[0,0];
+    for(const [id,times] of commands.get(key)||[]) {
+      const pair=peakWindow(times.sort((a,b)=>a-b),600);
+      if(id==='log'){
+        if(pair[0]>=6) hit(pair[1],'Чтение логов',pair[0]+' за 10 мин','Частота чтения');
+      }else if(pair[0]>best[0]) best=pair;
+    }
+    if(best[0]>=4) hit(best[1],'Одна команда',best[0]+' за 10 мин','Повторные запуски');
+  }
+  const days=[...reviews.values()].filter(v=>v.k).sort((a,b)=>b.d.localeCompare(a.d)||b.x-a.x);
+  for(const v of days) if(v.x>=10000 && 4*v.x>=v.total)
+    hits.push([v.d,'За день',v.n,'Codex','Автопроверки',pct(v.x,v.total),'Доля входа без кэша',
+      `За день автопроверки использовали ${fmt(v.x)} из ${fmt(v.total)} входных токенов Codex без кэша по выбранным фильтрам. Вызовов модели — ${fmt(v.k)}. Одно действие может потребовать нескольких проверок. Повторные запросы разрешения здесь не подсчитываются.`]);
+  hits.sort((a,b)=>b[0].localeCompare(a[0])||b[1].localeCompare(a[1]));
+  $('signalSummary').textContent=hits.length?'Сигналов за выбранный период — '+fmt(hits.length)+'. Время указывает на конец пикового интервала или максимум входа.':'По выбранным данным пороги не превышены.';
+  $('signalMore').hidden=hits.length<=5;
+  $('signalMore').textContent=signalExpanded?'Свернуть':'Показать все ('+fmt(hits.length)+')';
+  $('signalMore').onclick=()=>{signalExpanded=!signalExpanded;showSignals(rows,model)};
+  closeTip();
+  const help = {
+    'Частые вызовы':'За минуту было не меньше восьми вызовов модели. Проверь, не опрашивает ли агент состояние одной задачи вместо ожидания её завершения.',
+    'Рост входа':'Показаны первый и максимальный объёмы входа за день в этом чате, включая кэш. Рост на 40 000 токенов и более бывает связан с длинными ответами инструментов.',
+    'Чтение логов':'За 10 минут обнаружено не меньше шести команд с признаками чтения файлов .log. Это могут быть разные файлы. Проверь, можно ли дождаться результата сборки.',
+    'Одна команда':'Одинаковая команда завершилась минимум четыре раза за 10 минут в одном чате. Проверь, менялся ли результат. Повторы могут быть штатными.'
+  };
+  table('signalRows',['Дата','Время','Проект','Чат','Сигнал','Значение','Пояснение'],
+    hits.slice(0,signalExpanded?hits.length:5).map(([d,...rest])=>[date(d),...rest.slice(0,6)]));
+  Array.from($('signalRows').tBodies[0].rows).forEach((row,i)=>{
+    const label=hits[i][4];
+    signalHelp(row.cells[6],label,hits[i][7] || help[label]);
+  });
+  $('signalRows').hidden=!hits.length;
+  $('reviewSummary').textContent=count?fmt(count)+' выз. · '+fmt(review)+' ток. без кэша · '+pct(review,fresh)+' входа Codex без кэша по фильтрам':'В выборке нет вызовов codex-auto-review.';
+  table('reviewRows',['Дата','Проект','Вызовы','Без кэша','Доля без кэша','Из кэша','Выход'],
+    days.map(v=>[date(v.d),v.n,fmt(v.k),fmt(v.x),pct(v.x,v.total),fmt(v.y),fmt(v.z)]));
+  $('reviewRows').hidden=!count;
+}
+function render() {
       chips();
       let a = $("from").value,
         b = $("to").value,
@@ -1222,6 +1382,7 @@
       const all = matches.filter((r) => ok && r.d >= a && r.d <= b),
         sel = all.filter((r) => tok || r.priced),
         total = stats(all);
+      showSignals(all,model);
       const before = stats(
         matches.filter(
           (r) => ok && r.d >= prev && r.d < a && (tok || r.priced),
