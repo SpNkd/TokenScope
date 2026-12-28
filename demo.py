@@ -26,6 +26,7 @@ def build(now):
                                  for k in range(8)]
                 data[src][key+"-review"] = dict(
                     id=key+"-review", project=project, child=True, limits={},
+                    reviews={"0":[0,"git push","fictional"]},
                     calls=[[now-day*86400-60, "codex-auto-review", 60000, 80000, 500, 0, 0]]
                 )
             for i in range(rng.randint(10, 65)):

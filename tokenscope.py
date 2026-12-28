@@ -57,6 +57,7 @@ def render(base, data, tools, now, warn, panel, mode):
     rows = defaultdict(lambda: [0] * 5)
     limits = {}
     events = []
+    review_ids = {}
     names = []
     models = []
     for src, db in data.items():
@@ -71,14 +72,14 @@ def render(base, data, tools, now, warn, panel, mode):
             names.append(
                 [r["project"], src, title, r.get("child", False), r["id"][-8:], metrics.command_ids(r)]
             )
-            for t, m, x, y, z, tool, comp in r["calls"]:
+            for idx, (t, m, x, y, z, tool, comp) in enumerate(r["calls"]):
                 if m not in models:
                     models.append(m)
                 d = dt.datetime.fromtimestamp(t).date().isoformat()
                 a = rows[d, r["project"], src, m]
                 for j, v in enumerate([x, y, z, x + y + z, 1]):
                     a[j] += v
-                events.append([t, i, models.index(m), x, y, z, tool, comp])
+                events.append([t, i, models.index(m), x, y, z, tool, comp] + metrics.review_info(r,idx,review_ids))
     out = io.StringIO()
     w = csv.writer(out, delimiter=";")
     w.writerow(

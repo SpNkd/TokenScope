@@ -532,6 +532,11 @@
   box-shadow:0 10px 32px #0f2c4040;
 }
 #signalTip strong {display:block; color:#91ebd7; margin-bottom:5px}
+#signals #commandRows td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:190px;max-width:330px;font:13px/1.5 ui-monospace,monospace}
+#signals #commandRows :is(td,th):nth-child(n+3){text-align:right}
+#commandRows thead{position:sticky;top:0;background:#f4f8fa;z-index:1}
+#reviewPanel .group{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
+#commandQuery{width:205px;max-width:100%}
 </style>
   <header>
     <strong>TokenScope · Codex / OpenCode</strong
@@ -643,7 +648,19 @@
 <p>Автопроверки учитываем отдельно по проекту за день при доле от 25% и минимум 10 000 токенов входа без кэша. Доля зависит от фильтров, включая модель. Каждый сигнал — повод проверить историю, а не доказательство ошибки. Совпадающие интервалы не суммируются.</p></details>
 <h3>Автопроверки безопасности · Codex</h3><p id="reviewSummary"></p>
 <div class="scroll"><table id="reviewRows"></table></div>
-<small>Вызовы модели codex-auto-review уже входят в суммарные токены. Одна операция может требовать нескольких вызовов. Точное списание лимита неизвестно.</small>
+<small>Вызовы модели codex-auto-review уже входят в суммарные токены. Одна операция может требовать нескольких вызовов. Точное списание лимита неизвестно.</small><div id="reviewPanel" hidden>
+<div class="line" style="margin-top:22px"><h3>Какие команды проверял Codex</h3>
+<div class="group"><input type="search" id="commandQuery" placeholder="Команда или #номер" aria-label="Поиск команды">
+<span class="pick"><select id="reviewMode" aria-label="Группировка проверок"><option value="cmd">По командам</option><option value="time">По времени</option></select></span></div></div>
+<p id="reviewCoverage"></p>
+<div class="scroll"><table id="commandRows"></table></div>
+<p id="commandEmpty" hidden>По этому запросу команд нет.</p>
+<details><summary>Как сопоставлены команды и токены</summary>
+<p>Вверху сводки — команды с наибольшим суммарным входом без кэша. Сравни число проверок и вызовов модели. Если одну команду часто проверяют, посмотри по времени, можно ли реже запускать её с дополнительными правами.</p>
+<p>Одна проверка может включать несколько вызовов. Учитываем их по идентификатору задачи в журнале автопроверки и сверяем токены. Составная команда получает общий расход. В него входит контекст проверки. Расход основной модели сюда не включён.</p>
+<p>Показываем сокращённую запись с названиями утилит, скриптов и инструментов MCP. Аргументы и пути скрыты. Одинаковый номер внутри отчёта означает совпадение команды и рабочей папки или инструмента MCP и его аргументов. При пересборке номера могут измениться. Если журнал неполный или команда не распознана, показываем «Без привязки». Прочерк означает, что число проверок неизвестно.</p></details>
+</div>
+
 </article>
 <article id="pluginPanel">
     <div class="line">
@@ -900,7 +917,7 @@
           minute: "2-digit",
         });
     const ordinal = new Map();
-    const calls = events.map(([t, i, j, x, y, z, bytes, comp]) => {
+    const calls = events.map(([t, i, j, x, y, z, bytes, comp, turn, action, cmdId]) => {
       const [n, s] = names[i],
         m = models[j],
         rate = s === "Codex" ? rates[m] : null;
@@ -921,7 +938,7 @@
         c: [...c, c[0] + c[1] + c[2]],
         priced: !!rate,
         bytes,
-        comp,
+        comp, turn, action, cmdId,
       };
     });
     for (let n of [...models].sort()) $("model").add(new Option(n, n));
@@ -1274,6 +1291,42 @@ function peakWindow(times, seconds) {
   });
   return [best, end];
 }
+function reviewPanel(rows){
+  const checks=new Map();
+  let total=0, linked=0, uncached=0, costLinked=0;
+  for(const r of rows){
+    if(r.s!=='Codex'||r.m!=='codex-auto-review') continue;
+    total++;
+    uncached+=r.v[0];
+    const key=r.i+'-'+(r.turn??('unknown'+r.order));
+    if(!checks.has(key)) checks.set(key,{t:r.t,n:r.n,id:r.cmdId,label:r.action,known:r.turn!=null,x:0,y:0,z:0,k:0});
+    const v=checks.get(key);
+    v.x+=r.v[0]; v.y+=r.v[1]; v.z+=r.v[2]; v.k++;
+    if(r.action){linked++;costLinked+=r.v[0]}
+  }
+  $('reviewPanel').hidden=!total;
+  $('reviewCoverage').textContent='К командам привязано '+fmt(linked)+' из '+fmt(total)+' вызовов модели и '+fmt(costLinked)+' из '+fmt(uncached)+' токенов без кэша. Остальные учтены отдельно.';
+  function draw(){
+    const detail=$('reviewMode').value==='time', query=$('commandQuery').value.trim().toLowerCase();
+    const groups=new Map();
+    for(const c of checks.values()){
+      const label=c.label?c.label+'  #'+c.id:'Без привязки';
+      if(query&&!label.toLowerCase().includes(query)) continue;
+      const key=detail?c:JSON.stringify([c.n,c.id]);
+      if(!groups.has(key)) groups.set(key,{label,n:c.n,t:c.t,checks:0,k:0,x:0,y:0,z:0,known:true});
+      const g=groups.get(key);
+      g.known=g.known&&c.known;
+      g.checks++;g.k+=c.k;g.x+=c.x;g.y+=c.y;g.z+=c.z;
+    }
+    const items=[...groups.values()].sort((a,b)=>detail?b.t-a.t:b.x-a.x);
+    const header=['Команда','Проект',detail?'Первый вызов':'Проверки','Вызовы','Без кэша','Из кэша','Выход','Всего'];
+    table('commandRows',header,items.map(g=>[g.label,g.n,detail?new Date(g.t*1000).toLocaleString('ru-RU'):g.known?fmt(g.checks):'—',fmt(g.k),fmt(g.x),fmt(g.y),fmt(g.z),fmt(g.x+g.y+g.z)]));
+    $('commandEmpty').hidden=!!items.length;
+  }
+  $('reviewMode').onchange=draw;
+  $('commandQuery').oninput=draw;
+  draw();
+}
 function showSignals(rows, model) {
   const groups = new Map(), reviews = new Map(), hits = [];
   const clock = t => new Date(t*1000).toTimeString().slice(0,8);
@@ -1351,6 +1404,7 @@ function showSignals(rows, model) {
   table('reviewRows',['Дата','Проект','Вызовы','Без кэша','Доля без кэша','Из кэша','Выход'],
     days.map(v=>[date(v.d),v.n,fmt(v.k),fmt(v.x),pct(v.x,v.total),fmt(v.y),fmt(v.z)]));
   $('reviewRows').hidden=!count;
+  reviewPanel(rows);
 }
 function render() {
       chips();
