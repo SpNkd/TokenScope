@@ -1,0 +1,12 @@
+# Deny reports, local logs, caches and credentials by default.
+*
+!/.gitignore
+!/README.md
+!/template.html
+!/tokenscope.py
+!/metrics.py
+!/usage_tools.py
+!/watch.py
+!/demo.py
+!/test_*.py
+!/demo.png

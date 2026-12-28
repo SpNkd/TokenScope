@@ -1,0 +1,1602 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Расход · Codex и OpenCode</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      padding: 36px 4vw;
+      max-width: 1420px;
+      background: #f2f5f7;
+      color: #152f40;
+      font:
+        14px -apple-system,
+        system-ui,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    h1 {
+      font-size: clamp(28px, 4vw, 42px);
+      letter-spacing: -0.04em;
+      margin: 8px 0 18px;
+    }
+    h2 {
+      font-size: 17px;
+      margin: 0;
+    }
+    header,
+    .line,
+    .group,
+    .chips {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    header,
+    .line {
+      justify-content: space-between;
+    }
+    small,
+    p,
+    .muted {
+      color: #506877;
+      line-height: 1.55;
+    }
+    small {
+      font-size: 13px;
+    }
+    strong {
+      color: #006c61;
+    }
+    section,
+    article {
+      background: white;
+      border: 1px solid #dfe6ea;
+      border-radius: 16px;
+      padding: 18px;
+      margin: 12px 0;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      background: white;
+      border: 1px solid #cedae1;
+      border-radius: 10px;
+      height: 40px;
+      padding: 0 12px;
+      max-width: 100%;
+      min-width: 0;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button:hover,
+    .chip:hover {
+      background: #edf6f5;
+    }
+    button.active,
+    .primary,
+    .primary:hover {
+      color: white;
+      background: #066e64;
+      border-color: #066e64;
+    }
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 2px solid #0073d9;
+      outline-offset: 2px;
+    }
+    .pick {
+      display: inline-flex;
+      position: relative;
+      max-width: 100%;
+    }
+    .pick select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding: 0 40px 0 14px;
+      min-width: 154px;
+      width: 100%;
+    }
+    .pick:after {
+      content: "";
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      pointer-events: none;
+      background: center/contain no-repeat
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 5.5 8 10.5 13 5.5' fill='none' stroke='%23223d4c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    }
+    input[type="date"] {
+      width: 152px;
+    }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #edf1f3;
+      margin: 15px 0;
+    }
+    .chips {
+      margin-top: 12px;
+      gap: 7px;
+    }
+    .chip {
+      display: flex;
+      align-items: center;
+      border: 1px solid #dae4e7;
+      background: #f7fafb;
+      border-radius: 10px;
+      max-width: 100%;
+    }
+    .chip.on {
+      background: #dcf4ed;
+      border-color: #6fb9a9;
+      color: #035d55;
+    }
+    .chip button {
+      border: 0;
+      background: transparent;
+      height: 34px;
+      padding: 0 8px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .chip .star {
+      font-size: 18px;
+      color: #98630c;
+      flex-shrink: 0;
+      padding: 0 4px 0 10px;
+    }
+    .chip .star[aria-pressed="false"] {
+      color: #697e87;
+    }
+    main {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(182px, 1fr));
+      gap: 10px;
+    }
+    main section {
+      margin: 0;
+      padding: 16px;
+    }
+    b {
+      display: block;
+      font-size: clamp(19px, 1.8vw, 25px);
+      letter-spacing: -0.035em;
+      margin: 6px 0;
+    }
+    main section:first-child {
+      background: #133849;
+      color: white;
+    }
+    main section:first-child small {
+      color: #c1dfeb;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 12px;
+    }
+    .plot {
+      height: 150px;
+      display: flex;
+      align-items: end;
+      gap: 2px;
+      margin: 18px 0 6px;
+      background: repeating-linear-gradient(
+        #ecf1f3 0 1px,
+        transparent 1px 33.333%
+      );
+    }
+    .plot button {
+      height: 100%;
+      padding: 0;
+      border: 0;
+      border-radius: 3px;
+      flex: 1;
+      max-width: 65px;
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: flex-start;
+      background: transparent;
+    }
+    .plot button:hover {
+      background: #eff7fa;
+    }
+    .plot i {
+      width: 100%;
+      display: block;
+    }
+    .codex {
+      background: #088878;
+    }
+    .open {
+      background: #586cc2;
+    }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin: 0 4px;
+    }
+    #rank button {
+      display: block;
+      position: relative;
+      text-align: left;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      height: 35px;
+      font-size: 13px;
+    }
+    .rankname {
+      display: inline-block;
+      max-width: 65%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      vertical-align: middle;
+    }
+    #rank i {
+      height: 3px;
+      display: block;
+      background: #0a8c7b;
+      border-radius: 5px;
+      margin-top: 3px;
+    }
+    .num {
+      float: right;
+    }
+    article {
+      margin-top: 0;
+    }
+    .scroll {
+      overflow: auto;
+    }
+    table {
+      width: 100%;
+      font-size: 13px;
+      border-collapse: collapse;
+      white-space: nowrap;
+    }
+    th,
+    td {
+      text-align: right;
+      border-bottom: 1px solid #edf1f3;
+      padding: 11px 8px;
+    }
+    th {
+      color: #506372;
+      cursor: pointer;
+    }
+    td:nth-child(-n + 3),
+    th:nth-child(-n + 3) {
+      text-align: left;
+    }
+    tbody tr:hover {
+      background: #f1f8f7;
+    }
+    #status {
+      color: #975418;
+    }
+    #status:empty {
+      display: none;
+    }
+    .pair section {
+      min-width: 0;
+    }
+    #find {
+      width: 155px;
+    }
+    @media (max-width: 850px) {
+      .pair {
+        display: block;
+      }
+      main {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      main section:first-child {
+        grid-column: span 2;
+      }
+      body {
+        padding: 18px 12px;
+      }
+      section,
+      article,
+      main section {
+        padding: 12px;
+      }
+      input[type="date"] {
+        width: 134px;
+        padding: 0 5px;
+      }
+      .pick select {
+        min-width: 128px;
+      }
+      .plot {
+        gap: 1px;
+      }
+      button {
+        padding: 0 9px;
+      }
+      #rank .rankname {
+        max-width: 55%;
+      }
+    }
+    #cards {
+      grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+    }
+    #cards section {
+      overflow-wrap: anywhere;
+    }
+    #cards b {
+      font-size: clamp(18px, 1.58vw, 24px);
+    }
+    #quota {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    #quota section {
+      margin: 0;
+    }
+    #quota h2 {
+      font-size: 15px;
+    }
+    .spark {
+      height: 44px;
+      display: flex;
+      align-items: end;
+      gap: 3px;
+      margin: 12px 0;
+    }
+    .spark i {
+      flex: 1;
+      background: #107b72;
+      border-radius: 3px 3px 0 0;
+    }
+    .track {
+      height: 10px;
+      background: #eef2f5;
+      border-radius: 8px;
+      display: flex;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+    .track i:nth-child(1) {
+      background: #dd8138;
+    }
+    .track i:nth-child(2) {
+      background: #0b8476;
+    }
+    .track i:nth-child(3) {
+      background: #596bc0;
+    }
+    #barlist {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    #barlist b {
+      font-size: 18px;
+    }
+    #unit,
+    #model {
+      max-width: min(270px, 75vw);
+    }
+    #summary {
+      padding: 10px 0;
+      gap: 12px;
+    }
+    h3 {
+      font-size: 14px;
+      margin: 10px 0 5px;
+    }
+    #coverage {
+      margin: 6px 0;
+    }
+    #chats td:first-child {
+      max-width: 330px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #chats tr:hover {
+      background: #edf6f5;
+    }
+    #chats td:nth-child(3),
+    #models td:nth-child(3) {
+      text-align: right;
+    }
+    #chats th,
+    #models th {
+      cursor: default;
+    }
+    details {
+      margin: 10px 0;
+    }
+    summary {
+      cursor: pointer;
+      color: #16665c;
+      font-weight: 600;
+    }
+    #diagnosis {
+      line-height: 1.55;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .stats section {
+      margin: 0;
+      min-width: 0;
+    }
+    #compare {
+      color: #c1dfeb;
+    }
+    #warn {
+      font-weight: 500;
+      color: #985912;
+    }
+    @media (max-width: 850px) {
+      #quota,
+      .stats {
+        grid-template-columns: 1fr;
+      }
+      #cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      #barlist {
+        grid-template-columns: 1fr 1fr;
+      }
+      #barlist b {
+        font-size: 16px;
+      }
+      .line {
+        gap: 10px;
+      }
+    }
+
+    #stages td:nth-child(2),
+    #stages td:nth-child(3) {
+      text-align: right;
+    }
+    #stages th {
+      cursor: default;
+    }
+    #lifeText {
+      display: block;
+      margin-top: 8px;
+    }
+    #cards section {
+      min-width: 0;
+    }
+    #cards b {
+      word-spacing: -1px;
+    }
+    #pluginPanel td:not(:first-child),
+    #pluginPanel th:not(:first-child) {
+      text-align: right;
+    }
+    #pluginPanel th {
+      cursor: default;
+    }
+    #pluginPanel td:first-child button {
+      height: auto;
+      padding: 3px 0;
+      border: 0;
+      color: #006c61;
+      font-weight: 600;
+    }
+    #toolSelect {
+      max-width: min(65vw, 340px);
+    }
+    #toolNote {
+      background: #edf6f5;
+      padding: 12px;
+      border-radius: 10px;
+    }
+  </style>
+  <header>
+    <strong>TokenScope · Codex / OpenCode</strong
+    ><small>__MODE__ · обновлено __NOW__</small>
+  </header>
+  <header>
+    <h1>Расход и контекст</h1>
+    <div class="group">
+      <button id="save">Запомнить выбор</button
+      ><button id="reset">Сбросить</button
+      ><button id="csv" class="primary">Скачать CSV ↓</button>
+    </div>
+  </header>
+  <p id="status" role="status">__WARN__</p>
+  <section>
+    <div class="line">
+      <div class="group" id="periods">
+        <button data-n="1">Сегодня</button><button data-n="-1">Вчера</button
+        ><button data-n="7">7 дней</button><button data-n="30">30 дней</button
+        ><button id="alltime" data-n="0">Вся история</button>
+      </div>
+      <span class="pick"
+        ><select id="source" aria-label="Источник">
+          <option value="">Все источники</option>
+          <option>Codex</option>
+          <option>OpenCode</option>
+        </select></span
+      >
+    </div>
+    <div class="group" style="margin-top: 12px">
+      <label>С <input type="date" id="from" /></label
+      ><label>по <input type="date" id="to" /></label
+      ><button id="one">Только этот день</button><small id="range"></small>
+    </div>
+    <hr />
+    <div class="line">
+      <h2 id="count">Проекты</h2>
+      <div class="group">
+        <button id="all">Все</button><button id="favorites">★ Избранные</button
+        ><input
+          id="find"
+          placeholder="Найти проект"
+          type="search"
+          aria-label="Найти проект"
+        /><button id="more">Показать все</button>
+      </div>
+    </div>
+    <div id="chips" class="chips"></div>
+  </section>
+  <div id="summary" class="line">
+    <div class="group">
+      <span class="pick"
+        ><select id="unit" aria-label="Единицы">
+          <option value="tokens">Токены</option>
+          <option value="credits">Кредиты Standard</option>
+          <option value="share">Доля затрат, %</option>
+        </select></span
+      ><span class="pick"
+        ><select id="model" aria-label="Модель">
+          <option value="">Все модели</option>
+        </select></span
+      >
+    </div>
+    <small id="previous"></small>
+  </div>
+  <main id="cards"></main>
+  <p id="coverage"></p>
+  <div class="stats">
+    <section>
+      <h2>Структура расчётных затрат</h2>
+      <div class="track" id="bar"></div>
+      <div id="barlist"></div>
+      <small id="price"></small>
+    </section>
+    <section>
+      <h2>Контекст на один вызов</h2>
+      <div id="diagnosis"></div>
+    </section>
+  </div>
+  <div class="pair">
+    <section>
+      <div class="line">
+        <h2>По дням</h2>
+        <span class="pick"
+          ><select id="metric" aria-label="Показатель">
+            <option value="6">Все токены</option>
+            <option value="3">Вход без кэша</option>
+            <option value="4">Из кэша</option>
+            <option value="5">Выход</option>
+          </select></span
+        >
+      </div>
+      <div id="chart" class="plot"></div>
+      <div class="line"><small id="start"></small><small id="end"></small></div>
+      <div id="legend"></div>
+    </section>
+    <section>
+      <h2>Проекты · топ 5</h2>
+      <div id="rank"></div>
+      <small>Нажми на проект или столбец дня для детализации.</small>
+    </section>
+  </div>
+  <article id="pluginPanel">
+    <div class="line">
+      <h2>Плагины и навыки</h2>
+      <button id="plugCSV">CSV по инструментам ↓</button>
+    </div>
+    <p id="plugSummary"></p>
+    <small
+      >«След. вход» — средний новый вход после вызова. Кредиты справа — оценка
+      этого входа, включая другие данные задачи.</small
+    >
+    <div class="scroll"><table id="toolTable"></table></div>
+    <div class="line" style="margin-top: 20px">
+      <h2>Операции</h2>
+      <span class="pick"
+        ><select id="toolSelect" aria-label="Инструмент"></select
+      ></span>
+    </div>
+    <p id="toolNote"></p>
+    <div class="scroll"><table id="toolOps"></table></div>
+    <details>
+      <summary>Как читать эти цифры</summary>
+      <p>
+        Размер — текстовый результат из журнала, до возможного сокращения
+        клиентом. Вложения и изображения не оцениваются. Для структурированных
+        ответов без текста учтён JSON. В столбце «Доля текста» сравниваются
+        байты ответов только распознанных инструментов.
+      </p>
+      <p>
+        «След. вход» — среднее число новых токенов следующего вызова Codex в
+        пределах двух минут. «≈ кр. входа» — их суммарная стоимость по ставкам
+        Standard. Включает и другие данные задачи, исключает кэш и генерацию.
+        Показаны только однозначные пары с известной ставкой, число пар указано
+        рядом. Это ориентир для поиска дорогих шагов, не счёт плагина. Такие
+        суммы уже входят в общий расход.
+      </p>
+      <p>
+        Поиск идёт по завершённым MCP-вызовам и распознанным отдельным командам
+        CLI. Для навыков учитываются видимые загрузки SKILL.md или вызов skill.
+        Составные команды, автоматическую подгрузку инструкций, скрытые вызовы и
+        дополнительную работу модели нельзя надёжно распределить. OpenCode
+        учитывается по доступным инструментам session_part. Прочерк означает
+        отсутствие измерения. Фильтры периода, проектов, источника и модели
+        применяются, единицы этой таблицы фиксированы.
+      </p>
+      <p>
+        У Context Mode сравниваются байты, обработанные и возвращённые локальным
+        плагином, включая ответы поиска. Это объём данных, который мог не
+        попасть в чат, а не подтверждённая экономия токенов. У AgentBridge
+        сравниваются успешные ответы с ревизией и без неё. Разные задачи,
+        ограничения ответа и размеры истории влияют на результат.
+      </p>
+    </details>
+  </article>
+  <article>
+    <div class="line">
+      <h2>Детализация</h2>
+      <small id="size"></small>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr id="head"></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="empty" hidden>
+      По этим фильтрам записей нет. Измени период или выбери другие проекты.
+    </p>
+  </article>
+
+  <article id="life">
+    <h2>Как растёт контекст в чате</h2>
+    <div class="scroll"><table id="stages"></table></div>
+    <small id="lifeText"></small>
+  </article>
+  <article>
+    <h2>По моделям</h2>
+    <div class="scroll"><table id="models"></table></div>
+  </article>
+  <article>
+    <div class="line">
+      <h2 id="chatHeader">Чаты</h2>
+      <button id="showChats">Показать все</button>
+    </div>
+    <p>
+      Вместо названий показаны последние восемь символов идентификатора.
+      Помощники считаются отдельно.
+    </p>
+    <div class="scroll"><table id="chats"></table></div>
+  </article>
+  <h2>Codex · активность и лимиты аккаунта</h2>
+  <p>
+    Последние часы и дни на момент сбора, независимо от фильтров. Столбцы
+    показывают оценку кредитов за равные интервалы. Остаток взят отдельно из
+    журнала Codex.
+  </p>
+  <div id="quota"></div>
+  <!--WATCH-->
+  <details>
+    <summary>Как считаются затраты и что не учтено</summary>
+    <p>
+      Токены из журналов включают повторный вход. В Codex кэш вычитается из
+      входа перед применением обычной ставки. Для OpenCode запись в кэш включена
+      во вход, рассуждения добавлены к выходу. Записи двух форматов OpenCode
+      сверяются по ID. Вспомогательные сессии учитываются отдельно.
+    </p>
+    <p>
+      Для оценки применены опубликованные
+      <a
+        href="https://help.openai.com/en/articles/12642688-chatgpt-rate-card-for-plus-pro-and-business"
+        target="_blank"
+        rel="noreferrer"
+        >ставки OpenAI Standard</a
+      >
+      на 27.12.2026 ко всей истории. Это оценка для сравнения, а не фактическое
+      списание. Не учтены особые режимы скорости, промоакции, отдельные цены
+      инструментов и веб-чаты ChatGPT. OpenCode и модели без подтверждённых
+      ставок исключены из кредитов и долей. Прочерк означает отсутствие оценки.
+    </p>
+    <p>
+      Проект берётся из стартовой папки. Сравнение идёт с предыдущим равным
+      числом календарных дней, включая неполный текущий день. Вход — это объём
+      на вызов, а не точное заполнение окна. Страница обновляется при
+      перезагрузке.
+    </p>
+  </details>
+  <script>
+    const [events, names, models, limits, rates, asof] = __DATA__,
+      $ = (id) => document.getElementById(id),
+      fmt = (n) => n.toLocaleString("ru-RU"),
+      date = (d) => d.split("-").reverse().join("."),
+      iso = (d) =>
+        [
+          d.getFullYear(),
+          String(d.getMonth() + 1).padStart(2, "0"),
+          String(d.getDate()).padStart(2, "0"),
+        ].join("-"),
+      offset = (s, n) => {
+        let d = new Date(s + "T12:00:00");
+        d.setDate(d.getDate() + n);
+        return iso(d);
+      },
+      today = iso(new Date()),
+      first = events.length
+        ? iso(new Date(events[0][0] * 1000))
+        : offset(today, -29);
+    const projects = [...new Set(names.map((r) => r[0]).sort())],
+      titles = [
+        "Дата",
+        "Проект",
+        "Источник",
+        "Вход без кэша",
+        "Из кэша",
+        "Выход",
+        "Всего",
+        "Вызовы",
+        "Ср. вход",
+      ];
+    let stars = new Set(projects.slice(0, 3)),
+      chosen = new Set(),
+      period = 30,
+      expanded = false,
+      filtered = [],
+      sort = 0,
+      dir = -1;
+    function tag(parent, type, text, cls = "") {
+      let e = document.createElement(type);
+      e.textContent = text;
+      e.className = cls;
+      parent.append(e);
+      return e;
+    }
+    function remember(k, v) {
+      try {
+        localStorage.setItem(
+          "tokenscope-" + location.pathname + k,
+          JSON.stringify(v),
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    function load(k) {
+      try {
+        return JSON.parse(
+          localStorage.getItem("tokenscope-" + location.pathname + k),
+        );
+      } catch {
+        return null;
+      }
+    }
+    function preset(n) {
+      period = n;
+      $("to").value = n === -1 ? offset(today, -1) : today;
+      $("from").value =
+        n === 0 ? first : offset($("to").value, 1 - Math.abs(n));
+      render();
+    }
+    function single(day) {
+      if (day) {
+        period = null;
+        $("from").value = $("to").value = day;
+        render();
+      }
+    }
+    function chips() {
+      $("count").textContent = chosen.size
+        ? "Выбрано проектов · " + chosen.size
+        : "Все проекты · " + projects.length;
+      $("chips").replaceChildren();
+      $("more").textContent = expanded ? "Свернуть" : "Показать все";
+      let q = $("find").value.trim().toLowerCase();
+      for (let name of projects
+        .filter((p) =>
+          q
+            ? p.toLowerCase().includes(q)
+            : expanded || stars.has(p) || chosen.has(p),
+        )
+        .sort((a, b) => +stars.has(b) - +stars.has(a))) {
+        const c = tag(
+            $("chips"),
+            "div",
+            "",
+            "chip" + (chosen.has(name) ? " on" : ""),
+          ),
+          s = tag(c, "button", stars.has(name) ? "★" : "☆", "star"),
+          btn = tag(c, "button", name);
+        s.setAttribute("aria-pressed", stars.has(name));
+        s.setAttribute("aria-label", "Избранное · " + name);
+        btn.setAttribute("aria-pressed", chosen.has(name));
+        btn.title = name;
+        s.onclick = () => {
+          stars.has(name) ? stars.delete(name) : stars.add(name);
+          remember("stars", [...stars]);
+          chips();
+        };
+        btn.onclick = () => {
+          chosen.has(name) ? chosen.delete(name) : chosen.add(name);
+          render();
+        };
+      }
+    }
+    const int = (x) => Math.round(x).toLocaleString("ru-RU"),
+      dec = (x) => x.toLocaleString("ru-RU", { maximumFractionDigits: 2 }),
+      pct = (x) => dec(100 * x) + "%",
+      stamp = (t) =>
+        new Date(t * 1000).toLocaleString("ru-RU", {
+          day: "2-digit",
+          month: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+    const ordinal = new Map();
+    const calls = events.map(([t, i, j, x, y, z, bytes, comp]) => {
+      const [n, s] = names[i],
+        m = models[j],
+        rate = s === "Codex" ? rates[m] : null;
+      const c = rate
+        ? [(x * rate[0]) / 1e6, (y * rate[1]) / 1e6, (z * rate[2]) / 1e6]
+        : [0, 0, 0];
+      const order = (ordinal.get(i) || 0) + 1;
+      ordinal.set(i, order);
+      return {
+        order,
+        t,
+        i,
+        n,
+        s,
+        m,
+        d: iso(new Date(t * 1000)),
+        v: [x, y, z, x + y + z],
+        c: [...c, c[0] + c[1] + c[2]],
+        priced: !!rate,
+        bytes,
+        comp,
+      };
+    });
+    for (let n of [...models].sort()) $("model").add(new Option(n, n));
+    let headers = titles,
+      moreChats = false;
+    function stats(list) {
+      let a = {
+        v: [0, 0, 0, 0],
+        c: [0, 0, 0, 0],
+        p: 0,
+        l: list.length,
+        bytes: 0,
+        comp: 0,
+      };
+      for (let r of list) {
+        for (let j = 0; j < 4; j++) {
+          a.v[j] += r.v[j];
+          a.c[j] += r.c[j];
+        }
+        a.p += +r.priced;
+        a.bytes += r.bytes;
+        a.comp += r.comp;
+      }
+      a.avg = a.l ? (a.v[0] + a.v[1]) / a.l : 0;
+      return a;
+    }
+    function group(list, key) {
+      const g = new Map();
+      for (let r of list) {
+        let k = key(r);
+        if (!g.has(k)) g.set(k, []);
+        g.get(k).push(r);
+      }
+      return Array.from(g, ([k, v]) => [k, stats(v)]);
+    }
+    function table(id, head, body) {
+      const box = $(id);
+      box.replaceChildren();
+      let tr = box.createTHead().insertRow();
+      for (let h of head) tag(tr, "th", h);
+      let tb = box.createTBody();
+      for (let row of body) {
+        tr = tb.insertRow();
+        for (let v of row) {
+          let cell = tr.insertCell();
+          cell.textContent = v;
+          cell.title = v;
+        }
+      }
+    }
+    function account() {
+      for (let [mins, title, bins] of [
+        [300, "5 часов", 20],
+        [10080, "7 дней", 28],
+      ]) {
+        let start = asof - mins * 60,
+          arr = calls.filter(
+            (r) => r.s === "Codex" && r.t > start && r.t <= asof,
+          ),
+          a = stats(arr),
+          values = Array(bins).fill(0);
+        for (let r of arr)
+          values[
+            Math.min(bins - 1, Math.floor(((r.t - start) * bins) / (60 * mins)))
+          ] += r.c[3];
+        let panel = tag($("quota"), "section", ""),
+          h = tag(panel, "div", "", "line");
+        tag(h, "h2", title + " · " + int(a.l) + " вызовов");
+        tag(h, "strong", a.p ? "≈ " + dec(a.c[3]) + " кр." : "Нет оценки");
+        let plot = tag(panel, "div", "", "spark"),
+          peak = Math.max(0.001, ...values);
+        values.forEach((v, i) => {
+          let b = tag(plot, "i", "");
+          b.style.height = (100 * v) / peak + "%";
+          b.title =
+            stamp(start + (i * mins * 60) / bins) + " · " + dec(v) + " кр.";
+        });
+        tag(
+          panel,
+          "small",
+          stamp(start) +
+            " — " +
+            stamp(asof) +
+            " · по " +
+            (mins === 300 ? "15 мин" : "6 ч") +
+            " · оценено " +
+            a.p +
+            " из " +
+            a.l,
+        );
+        let [ts, used, reset] = limits[mins] || [];
+        const valid =
+          ts &&
+          reset > Math.max(asof, Date.now() / 1000) &&
+          asof - ts < mins * 60;
+        tag(
+          panel,
+          "h3",
+          valid
+            ? "Остаток по журналу · " + dec(100 - used) + "%"
+            : "Нет актуального остатка",
+        );
+        tag(
+          panel,
+          "small",
+          ts
+            ? "Замер " + stamp(ts) + (valid ? " · сброс " + stamp(reset) : "")
+            : "Журнал не сообщает этот лимит",
+        );
+      }
+    }
+    account();
+    const [toolRows, cmEvents, always] = __TOOLS__;
+    let selectedTools = [];
+    const toolDate = (t) => iso(new Date(t * 1000));
+    const volume = (v) =>
+      v < 1024
+        ? int(v) + " Б"
+        : v < 1048576
+          ? dec(v / 1024) + " КиБ"
+          : dec(v / 1048576) + " МиБ";
+    function measure(rows) {
+      let bytes = 0,
+        errors = 0,
+        paired = 0,
+        fresh = 0,
+        cost = 0;
+      for (const r of rows) {
+        bytes += r[5];
+        errors += r[6];
+        if (r[9] != null) {
+          paired++;
+          fresh += r[8];
+          cost += r[9];
+        }
+      }
+      return { n: rows.length, bytes, errors, paired, fresh, cost };
+    }
+    function toolGroups(rows, field, defaults = []) {
+      let g = new Map(defaults.map((k) => [k, []]));
+      for (let r of rows) {
+        let k = r[field];
+        if (!g.has(k)) g.set(k, []);
+        g.get(k).push(r);
+      }
+      return Array.from(g, ([k, v]) => [k, measure(v)]).sort(
+        (a, b) => b[1].bytes - a[1].bytes || b[1].n - a[1].n,
+      );
+    }
+    function toolTable(id, rows, field) {
+      let sum = measure(rows).bytes;
+      let list = toolGroups(rows, field, field === 3 ? always : []);
+      table(
+        id,
+        [
+          field === 3 ? "Инструмент" : "Операция",
+          "Вызовы",
+          "Ошибки",
+          "Текст",
+          "Доля текста",
+          "Ср. ответ",
+          "Пар",
+          "След. вход",
+          "≈ кр. входа",
+        ],
+        list.map(([k, g]) => [
+          k,
+          g.n || "—",
+          g.n ? g.errors : "—",
+          g.n ? volume(g.bytes) : "—",
+          g.n && sum ? pct(g.bytes / sum) : "—",
+          g.n ? volume(g.bytes / g.n) : "—",
+          g.paired || "—",
+          g.paired ? int(g.fresh / g.paired) : "—",
+          g.paired ? dec(g.cost) : "—",
+        ]),
+      );
+      return list;
+    }
+    function toolsView(a, b, src, m, ok) {
+      const match = (t, p, s) =>
+        ok &&
+        toolDate(t) >= a &&
+        toolDate(t) <= b &&
+        (!src || src === s) &&
+        (!chosen.size || chosen.has(p));
+      selectedTools = toolRows.filter(
+        (r) => match(r[0], r[1], r[2]) && (!m || r[7] === m),
+      );
+      let list = toolTable("toolTable", selectedTools, 3),
+        sel = $("toolSelect"),
+        keep = sel.value;
+      sel.replaceChildren();
+      for (let [n] of list) sel.add(new Option(n, n));
+      sel.value = list.some(([n]) => n === keep) ? keep : "AgentBridge";
+      let total = measure(selectedTools);
+      $("plugSummary").textContent =
+        int(total.n) +
+        " распознанных вызовов · " +
+        volume(total.bytes) +
+        " текста. Точная стоимость отдельных плагинов не указана в журнале.";
+      $("plugCSV").disabled = !total.n;
+      function details() {
+        let rows = selectedTools.filter((r) => r[3] === sel.value);
+        toolTable("toolOps", rows, 4);
+        let note = rows.length
+          ? "Нет независимого замера экономии для этого инструмента."
+          : "В выборке нет распознанных вызовов. Это не доказывает нулевой расход.";
+        if (sel.value === "AgentBridge") {
+          const avg = (op) => {
+            let v = measure(rows.filter((r) => r[4] === op && !r[6]));
+            return v.n ? v.bytes / v.n : 0;
+          };
+          let full = avg("get_project_context"),
+            part = avg("get_project_context · since");
+          if (full && part)
+            note =
+              "Успешные ответы MCP в среднем · без since " +
+              volume(full) +
+              " · с since " +
+              volume(part) +
+              " (" +
+              (part > full ? "+" : "") +
+              pct(part / full - 1) +
+              "). Сравнение наблюдений, условия могли различаться.";
+        }
+        if (sel.value === "Context Mode" && !m) {
+          let samples = cmEvents.filter((r) => match(r[0], r[1], "Codex")),
+            raw = samples.reduce((n, r) => n + r[3], 0),
+            sent = samples.reduce((n, r) => n + r[4], 0);
+          if (raw)
+            note =
+              "Локальный журнал Codex · обработано " +
+              volume(raw) +
+              " · возвращено " +
+              volume(sent) +
+              " · разница " +
+              pct(1 - sent / raw) +
+              ". Это доля байтов, не списаний.";
+        }
+        $("toolNote").textContent = note;
+      }
+      sel.onchange = details;
+      details();
+      Array.from($("toolTable").tBodies[0].rows).forEach((tr, i) => {
+        let cell = tr.cells[0],
+          n = list[i][0];
+        cell.replaceChildren();
+        let btn = tag(cell, "button", n);
+        btn.onclick = () => {
+          sel.value = n;
+          details();
+          sel.scrollIntoView({ block: "center" });
+        };
+      });
+    }
+    $("plugCSV").onclick = () => {
+      let rows = [
+        [
+          "Дата",
+          "Проект",
+          "Источник",
+          "Инструмент",
+          "Операция",
+          "Байт текста",
+          "Ошибка",
+          "Модель следующего вызова",
+          "Следующий вход без кэша",
+          "Оценка кр. следующего входа",
+        ],
+        ...selectedTools.map(([t, ...rest]) => [
+          new Date(t * 1000).toLocaleString("ru-RU"),
+          ...rest,
+        ]),
+      ];
+      let csv = rows
+        .map((r) =>
+          r
+            .map(
+              (v) =>
+                '"' +
+                String(v ?? "")
+                  .replace(/^\s*[=+@-]/, "'$&")
+                  .replaceAll('"', '""') +
+                '"',
+            )
+            .join(";"),
+        )
+        .join("\r\n");
+      let a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }),
+      );
+      a.download = "Plugins_" + $("from").value + "_" + $("to").value + ".csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    };
+
+    function render() {
+      chips();
+      let a = $("from").value,
+        b = $("to").value,
+        k = +$("metric").value - 3,
+        src = $("source").value,
+        model = $("model").value,
+        unit = $("unit").value;
+      const tok = unit === "tokens",
+        share = unit === "share";
+      document
+        .querySelectorAll("[data-n]")
+        .forEach((x) => x.classList.toggle("active", +x.dataset.n === period));
+      $("all").classList.toggle("active", !chosen.size);
+      $("favorites").disabled = !stars.size;
+      let ok = a && b && a <= b && b <= today;
+      const nDays = ok
+          ? Math.round((Date.parse(b) - Date.parse(a)) / 86400000) + 1
+          : 0,
+        prev = ok ? offset(a, -nDays) : "";
+      toolsView(a, b, src, model, ok);
+      const matches = calls.filter(
+        (r) =>
+          (!src || r.s === src) &&
+          (!chosen.size || chosen.has(r.n)) &&
+          (!model || r.m === model),
+      );
+      const all = matches.filter((r) => ok && r.d >= a && r.d <= b),
+        sel = all.filter((r) => tok || r.priced),
+        total = stats(all);
+      const before = stats(
+        matches.filter(
+          (r) => ok && r.d >= prev && r.d < a && (tok || r.priced),
+        ),
+      );
+      const money = total.c[3],
+        text = (v) =>
+          v == null ? "—" : tok ? int(v) : share ? dec(v) + "%" : dec(v);
+      function val(g, j = 3) {
+        return tok
+          ? g.v[j]
+          : !g.p
+            ? null
+            : share
+              ? money
+                ? (g.c[j] * 100) / money
+                : null
+              : g.c[j];
+      }
+      const suffix = tok ? "ток." : share ? "%" : "кр.";
+      const delta = (old, cur) =>
+        old && prev >= first && cur != null
+          ? (cur > old ? "+" : "") + pct(cur / old - 1) + " к прошлому"
+          : "Нет базы сравнения";
+      $("previous").textContent =
+        ok && prev >= first
+          ? "Сравнение с " + date(prev) + " — " + date(offset(a, -1))
+          : "";
+      $("range").textContent = ok
+        ? "Дней с расходом · " + new Set(all.map((r) => r.d)).size
+        : "Проверь даты, история с " + date(first);
+      $("cards").replaceChildren();
+      const summary = stats(sel);
+      for (let [title, v, h] of [
+        [
+          tok ? "Всего токенов" : share ? "Доля выборки" : "Кредиты Standard",
+          text(val(total)),
+          delta(tok ? before.v[3] : before.c[3], tok ? total.v[3] : money),
+        ],
+        ["Вход без кэша", text(val(total, 0)), "Включая запись кэша"],
+        [
+          "Из кэша",
+          text(val(total, 1)),
+          summary.avg
+            ? pct(summary.v[1] / (summary.v[0] + summary.v[1])) + " входа"
+            : "—",
+        ],
+        ["Выход", text(val(total, 2)), "Включая рассуждения"],
+        ["Вызовы модели", int(summary.l), delta(before.l, summary.l)],
+      ]) {
+        const el = tag($("cards"), "section", title);
+        tag(el, "b", v);
+        tag(el, "small", h);
+      }
+      $("coverage").textContent =
+        "Оценка Standard доступна для " +
+        int(total.p) +
+        " из " +
+        int(total.l) +
+        " вызовов. " +
+        (tok
+          ? "В токенах учтены все."
+          : "Показаны только вызовы с известными ставками. Доли от суммы выбранного периода.");
+      $("bar").replaceChildren();
+      $("barlist").replaceChildren();
+      ["Обычный вход", "Из кэша", "Выход"].forEach((n, j) => {
+        let f = money ? total.c[j] / money : 0;
+        tag($("bar"), "i", "").style.width = 100 * f + "%";
+        let el = tag($("barlist"), "div", n);
+        tag(el, "b", money ? pct(f) : "—");
+        tag(el, "small", money ? dec(total.c[j]) + " кр." : "");
+      });
+      $("price").textContent = money
+        ? "Итого ≈ " + dec(money) + " кр. по ставкам Standard"
+        : "Для этой выборки нет ставок. Переключись на токены.";
+      const ctx = sel.map((r) => r.v[0] + r.v[1]).sort((a, b) => a - b),
+        q = (f) => int(ctx[Math.floor((ctx.length - 1) * f)] || 0);
+      let diag = $("diagnosis");
+      diag.replaceChildren();
+      tag(diag, "b", summary.l ? int(summary.avg) + " ток." : "—");
+      tag(diag, "small", delta(before.avg, summary.avg));
+      tag(diag, "div", "Медиана " + q(0.5) + " · 90-й перцентиль " + q(0.9));
+      tag(
+        diag,
+        "div",
+        "Без кэша в среднем " +
+          int(summary.v[0] / (summary.l || 1)) +
+          " · свыше 150 тыс. у " +
+          pct(ctx.filter((v) => v > 150000).length / (ctx.length || 1)) +
+          " вызовов",
+      );
+      let top = group(sel, (r) => r.i).sort((a, b) => val(b[1]) - val(a[1]));
+      if (summary.l && val(total))
+        tag(
+          diag,
+          "small",
+          "На первые пять чатов приходится " +
+            pct(
+              top.slice(0, 5).reduce((s, r) => s + val(r[1]), 0) / val(total),
+            ) +
+            (tok ? " токенов" : " затрат"),
+        );
+
+      const primary = sel.filter((r) => r.s === "Codex" && !names[r.i][3]);
+      const stages = group(primary, (r) =>
+        r.order <= 10 ? 0 : r.order <= 50 ? 1 : r.order <= 200 ? 2 : 3,
+      ).sort((a, b) => a[0] - b[0]);
+      $("life").hidden = !primary.length;
+      const baseInput = stats(primary);
+      table(
+        "stages",
+        [
+          "Номер вызова в чате",
+          "Вызовы",
+          "Ср. вход",
+          "Без кэша в среднем",
+          "Доля входа",
+          "≈ кредиты",
+        ],
+        stages.map(([id, g]) => [
+          ["1–10", "11–50", "51–200", "201 и далее"][id],
+          int(g.l),
+          int(g.avg),
+          int(g.v[0] / g.l),
+          pct((g.v[0] + g.v[1]) / (baseInput.v[0] + baseInput.v[1] || 1)),
+          g.p ? dec(g.c[3]) : "—",
+        ]),
+      );
+      const heavy = primary.filter((r) => r.bytes >= 50000);
+      $("lifeText").textContent =
+        "Основные чаты Codex, без вспомогательных сессий. Нумерация с начала чата. Перед " +
+        int(heavy.length) +
+        " из " +
+        int(primary.length) +
+        " вызовов в журнале найдено от 50 КБ результатов инструментов. Размер записи включает служебные поля и вложения, это не число токенов.";
+      const days = new Map(group(sel, (r) => r.d).map(([d, g]) => [d, [0, 0]]));
+      let sources = [0, 0];
+      for (const r of sel) {
+        let j = +(r.s === "OpenCode"),
+          v = tok ? r.v[k] : share ? (r.c[k] * 100) / (money || 1) : r.c[k];
+        days.get(r.d)[j] += v;
+        sources[j] += v;
+      }
+      $("chart").style.gap = nDays > 45 ? "0" : "2px";
+      let peak = Math.max(
+        0.000001,
+        ...[...days.values()].map((v) => v[0] + v[1]),
+      );
+      $("chart").replaceChildren();
+      $("start").textContent = ok ? date(a) : "";
+      $("end").textContent = ok ? date(b) : "";
+      for (let d = ok ? a : ""; d && d <= b; d = offset(d, 1)) {
+        let vals = days.get(d) || [0, 0],
+          btn = tag($("chart"), "button", "");
+        btn.title = date(d) + " · " + text(vals[0] + vals[1]);
+        btn.setAttribute("aria-label", btn.title);
+        btn.onclick = () => single(d);
+        vals.forEach((v, i) => {
+          tag(btn, "i", "", i ? "open" : "codex").style.height =
+            (100 * v) / peak + "%";
+        });
+      }
+      $("legend").replaceChildren();
+      sources.forEach((v, i) => {
+        if ((!tok && i) || (src && src !== ["Codex", "OpenCode"][i])) return;
+        tag($("legend"), "i", "", "dot " + (i ? "open" : "codex"));
+        tag(
+          $("legend"),
+          "small",
+          (i ? "OpenCode " : "Codex ") + text(v) + "　",
+        );
+      });
+      $("rank").replaceChildren();
+      let best = group(sel, (r) => r.n)
+        .map(([n, g]) => [n, val(g, k)])
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+      for (let [n, v] of best) {
+        let btn = tag($("rank"), "button", "");
+        btn.title = n;
+        tag(btn, "span", text(v), "num");
+        tag(btn, "span", n, "rankname");
+        tag(btn, "i", "").style.width =
+          (100 * v) / Math.max(0.000001, best[0][1]) + "%";
+        btn.onclick = () => {
+          chosen = new Set([n]);
+          render();
+        };
+      }
+      table(
+        "models",
+        [
+          "Модель",
+          "Источник",
+          "Вызовы",
+          "Ср. вход",
+          "Токены",
+          "≈ кредиты",
+          "Доля затрат",
+        ],
+        group(sel, (r) => JSON.stringify([r.m, r.s]))
+          .sort((a, b) => val(b[1]) - val(a[1]))
+          .map(([key, g]) => [
+            ...JSON.parse(key),
+            int(g.l),
+            int(g.avg),
+            int(g.v[3]),
+            g.p ? dec(g.c[3]) : "—",
+            g.p && money ? pct(g.c[3] / money) : "—",
+          ]),
+      );
+      $("chatHeader").textContent = tok
+        ? "Чаты по объёму токенов"
+        : "Самые дорогие чаты";
+      $("showChats").textContent = moreChats
+        ? "Топ 10"
+        : "Показать все (" + top.length + ")";
+      table(
+        "chats",
+        [
+          "Чат",
+          "Проект",
+          "Источник",
+          "Вызовы",
+          "Ср. вход",
+          "Токены",
+          "≈ кредиты",
+          "Доля затрат",
+        ],
+        top
+          .slice(0, moreChats ? top.length : 10)
+          .map(([i, g]) => [
+            names[i][2],
+            names[i][0],
+            names[i][1],
+            int(g.l),
+            int(g.avg),
+            int(g.v[3]),
+            g.p ? dec(g.c[3]) : "—",
+            g.p && money ? pct(g.c[3] / money) : "—",
+          ]),
+      );
+      headers = titles.map((v, i) =>
+        i >= 3 && i <= 6 ? v + " · " + suffix : v,
+      );
+      filtered = group(sel, (r) => JSON.stringify([r.d, r.n, r.s])).map(
+        ([key, g]) => [
+          ...JSON.parse(key),
+          ...[0, 1, 2, 3].map((j) => val(g, j)),
+          g.l,
+          Math.round(g.avg),
+        ],
+      );
+      $("head").replaceChildren();
+      headers.forEach((t, i) => {
+        tag(
+          $("head"),
+          "th",
+          t + (i === sort ? (dir > 0 ? " ↑" : " ↓") : ""),
+        ).onclick = () => {
+          dir = sort === i ? -dir : -1;
+          sort = i;
+          render();
+        };
+      });
+      filtered.sort(
+        (a, b) =>
+          dir * (sort < 3 ? a[sort].localeCompare(b[sort]) : a[sort] - b[sort]),
+      );
+      $("rows").replaceChildren();
+      $("size").textContent = "Строк · " + filtered.length;
+      $("empty").hidden = !!filtered.length;
+      $("csv").disabled = !filtered.length;
+      for (let r of filtered) {
+        let tr = $("rows").insertRow();
+        r.forEach(
+          (v, i) =>
+            (tr.insertCell().textContent =
+              i === 0 ? date(v) : i >= 3 && i <= 6 ? text(v) : fmt(v)),
+        );
+      }
+    }
+    $("model").onchange = $("unit").onchange = render;
+    $("showChats").onclick = () => {
+      moreChats = !moreChats;
+      render();
+    };
+    $("csv").onclick = () => {
+      let file = [headers, ...filtered]
+          .map((r) =>
+            r
+              .map(
+                (v) =>
+                  '"' +
+                  String(v)
+                    .replace(/^\s*[=+@-]/, "'$&")
+                    .replaceAll('"', '""') +
+                  '"',
+              )
+              .join(";"),
+          )
+          .join("\r\n"),
+        a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob(["\ufeff", file], { type: "text/csv;charset=utf-8" }),
+      );
+      a.download = "Usage_" + $("from").value + "_" + $("to").value + ".csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    };
+    $("from").onchange = $("to").onchange = () => {
+      period = null;
+      render();
+    };
+    $("one").onclick = () => single($("from").value);
+    $("source").onchange = $("metric").onchange = render;
+    $("all").onclick = () => {
+      chosen.clear();
+      render();
+    };
+    $("favorites").onclick = () => {
+      chosen = new Set(stars);
+      render();
+    };
+    $("find").oninput = chips;
+    $("more").onclick = () => {
+      expanded = !expanded;
+      $("find").value = "";
+      chips();
+    };
+    document
+      .querySelectorAll("[data-n]")
+      .forEach((x) => (x.onclick = () => preset(+x.dataset.n)));
+    $("save").onclick = () => {
+      $("save").textContent = remember("selection", {
+        period,
+        a: $("from").value,
+        b: $("to").value,
+        src: $("source").value,
+        m: $("metric").value,
+        projects: [...chosen],
+        unit: $("unit").value,
+        model: $("model").value,
+      })
+        ? "Сохранено ✓"
+        : "Хранение недоступно";
+      setTimeout(() => ($("save").textContent = "Запомнить выбор"), 1800);
+    };
+    $("reset").onclick = () => {
+      remember("selection", null);
+      chosen.clear();
+      $("unit").value = "tokens";
+      $("model").value = "";
+      $("source").value = $("find").value = "";
+      $("metric").value = "6";
+      expanded = false;
+      preset(30);
+    };
+    for (const e of [$("from"), $("to")]) {
+      e.min = "2000-01-01";
+      e.max = today;
+    }
+    const pref = load("selection");
+    stars = new Set(load("stars") || stars);
+    if (pref) {
+      chosen = new Set(pref.projects);
+      $("unit").value = pref.unit || "tokens";
+      $("model").value = models.includes(pref.model) ? pref.model : "";
+      $("source").value = pref.src;
+      $("metric").value = pref.m;
+      period = pref.period;
+      $("from").value = pref.a;
+      $("to").value = pref.b;
+    }
+    if (period === null) render();
+    else preset(period);
+  </script>
+</html>
